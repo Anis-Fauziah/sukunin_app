@@ -884,6 +884,9 @@ app.post('/api/products/:product_id/variants', verifyToken, (req, res) => {
 
         db.query(insertQuery, values, (err, results) => {
             if (err) {
+                if (err.code === 'ER_DUP_ENTRY') {
+                    return res.status(400).json({ message: 'SKU (Kode Unik) sudah digunakan oleh varian lain' });
+                }
                 return res.status(500).json({ message: 'Database error', error: err.message });
             }
             res.status(201).json({
@@ -943,6 +946,9 @@ app.put('/api/products/variants/:variant_id', verifyToken, (req, res) => {
 
         db.query(updateQuery, values, (err) => {
             if (err) {
+                if (err.code === 'ER_DUP_ENTRY') {
+                    return res.status(400).json({ message: 'SKU (Kode Unik) sudah digunakan oleh varian lain' });
+                }
                 return res.status(500).json({ message: 'Database error', error: err.message });
             }
             res.status(200).json({ message: 'Variant updated successfully' });
@@ -1193,6 +1199,9 @@ app.get('/api/orders/buyer/:buyer_id', verifyToken, (req, res) => {
             u.name AS seller_name,
             u.email AS seller_email,
             u.phone AS seller_phone,
+            ub.name AS buyer_name,
+            ub.email AS buyer_email,
+            ub.phone AS buyer_phone,
             a.receiver_name AS address_receiver_name,
             a.phone_number AS address_phone_number,
             a.address_line AS address_line,
@@ -1203,6 +1212,7 @@ app.get('/api/orders/buyer/:buyer_id', verifyToken, (req, res) => {
         FROM orders o 
         JOIN products p ON o.product_id = p.id 
         JOIN users u ON o.seller_id = u.id 
+        JOIN users ub ON o.buyer_id = ub.id
         LEFT JOIN addresses a ON o.address_id = a.id
         WHERE o.buyer_id = ?
         ORDER BY o.created_at DESC
